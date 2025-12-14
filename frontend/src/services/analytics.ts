@@ -14,7 +14,7 @@ import {
   AnalyticsParams,
 } from '@/types/analytics';
 
-const BASE_PATH = '/api/v1/analytics';
+const BASE_PATH = '/analytics';
 
 /**
  * Get historical trends for a specific metric

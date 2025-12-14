@@ -4,7 +4,7 @@
  */
 
 export type RiskSeverity = 'low' | 'medium' | 'high' | 'critical';
-export type RiskStatus = 'open' | 'investigating' | 'mitigating' | 'resolved' | 'false_positive';
+export type RiskStatus = 'open' | 'investigating' | 'mitigating' | 'in-progress' | 'resolved' | 'false_positive';
 export type RiskCategory = 'reputation' | 'compliance' | 'security' | 'operational';
 
 export interface Risk {
@@ -42,6 +42,7 @@ export interface RiskStatistics {
     open: number;
     investigating: number;
     mitigating: number;
+    'in-progress': number;
     resolved: number;
     false_positive: number;
   };

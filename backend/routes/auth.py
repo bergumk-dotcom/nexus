@@ -74,3 +74,7 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends()):
 @router.get("/me", response_model=UserResponse, response_model_by_alias=False)
 async def read_users_me(current_user: UserInDB = Depends(get_current_user)):
     return UserResponse(**current_user.model_dump())
+
+@router.post("/logout")
+async def logout():
+    return {"message": "Successfully logged out"}

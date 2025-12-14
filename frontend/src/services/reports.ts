@@ -13,7 +13,7 @@ import {
   ReportTemplate,
 } from '@/types/reports';
 
-const BASE_PATH = '/api/v1/reports';
+const BASE_PATH = '/reports';
 
 /**
  * Get list of reports

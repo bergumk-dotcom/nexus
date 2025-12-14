@@ -12,7 +12,7 @@ import {
   AlertRuleUpdate,
 } from '@/types/config';
 
-const BASE_PATH = '/api/v1/config';
+const BASE_PATH = '/config';
 
 /**
  * Get all monitored keywords

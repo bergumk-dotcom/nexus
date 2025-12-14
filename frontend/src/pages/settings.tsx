@@ -2,13 +2,17 @@ import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { 
-  getPreferences, 
-  updatePreferences, 
+import {
+  getPreferences,
+  updatePreferences,
   resetPreferences,
   sendTestNotification,
-  type UserPreferences 
 } from '@/services/notifications';
+import {
+  type UserPreferences,
+  NotificationType,
+  NotificationSeverity
+} from '@/types/notifications';
 import { Bell, Mail, RefreshCw, Send } from 'lucide-react';
 
 export default function Settings() {
@@ -82,10 +86,10 @@ export default function Settings() {
   const handleTestNotification = async () => {
     try {
       await sendTestNotification({
-        type: 'system_alert',
+        type: NotificationType.SYSTEM_ALERT,
         title: 'Test Notification',
         body: 'This is a test notification to verify your settings are working correctly.',
-        severity: 'info',
+        severity: NotificationSeverity.INFO,
         send_email: preferences?.email_notifications || false,
         send_websocket: preferences?.in_app_notifications || false
       });

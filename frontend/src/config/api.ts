@@ -21,6 +21,7 @@ export const API_ENDPOINTS = {
     register: `${API_URL}/auth/register`,
     login: `${API_URL}/auth/login`,
     me: `${API_URL}/auth/me`,
+    logout: `${API_URL}/auth/logout`,
   },
 } as const;
 

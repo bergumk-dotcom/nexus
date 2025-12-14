@@ -20,7 +20,8 @@ export type WebSocketEventType =
   | 'partner_updated'
   | 'data_collection_complete'
   | 'ai_processing_complete'
-  | 'risk_alert';
+  | 'risk_alert'
+  | 'notification';
 
 /**
  * WebSocket Message Structure

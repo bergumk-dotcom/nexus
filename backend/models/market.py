@@ -15,3 +15,14 @@ class MarketTrend(BaseModel):
         "populate_by_name": True,
         "json_encoders": {datetime: lambda v: v.isoformat()}
     }
+
+class CompetitorActivity(BaseModel):
+    id: Optional[PyObjectId] = Field(alias="_id", default=None)
+    name: str
+    action: str
+    impact: str
+    date: str  # Using string for simplified date handling as per likely frontend expectation or ISO format
+    
+    model_config = {
+        "populate_by_name": True,
+    }

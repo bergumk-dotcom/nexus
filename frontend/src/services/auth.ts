@@ -43,8 +43,12 @@ export const login = async (credentials: LoginCredentials): Promise<TokenRespons
 /**
  * Logout user and clear stored token
  */
-export const logout = (): void => {
-  localStorage.removeItem(TOKEN_STORAGE_KEY);
+export const logout = async (): Promise<void> => {
+  try {
+    await apiClient.post(API_ENDPOINTS.auth.logout);
+  } finally {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+  }
 };
 
 /**

@@ -14,6 +14,21 @@ export interface SocialMention {
   timestamp: string;
 }
 
+export interface MarketTrend {
+  _id?: string;
+  category: string;
+  value: number;
+  change: number;
+  timestamp: string;
+}
+
+export interface SentimentAnalysis {
+  positive: number;
+  neutral: number;
+  negative: number;
+  total: number;
+}
+
 export interface MentionsSearchParams {
   query?: string;
   platform?: 'twitter' | 'linkedin' | 'reddit' | 'news';

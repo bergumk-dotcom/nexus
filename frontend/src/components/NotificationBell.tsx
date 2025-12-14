@@ -18,9 +18,9 @@ import {
   getNotifications,
   getUnreadCount,
   markAsRead as apiMarkAsRead,
-  markAllAsRead as apiMarkAllAsRead,
-  type Notification
+  markAllAsRead as apiMarkAllAsRead
 } from '@/services/notifications';
+import { type Notification } from '@/types/notifications';
 
 /**
  * Notification Item Interface (for compatibility)
@@ -135,6 +135,7 @@ export const NotificationBell: React.FC = () => {
   /**
    * Listen for notification WebSocket events
    */
+  // @ts-ignore - 'notification' event type is added in WebSocketContext
   useWebSocketEvent('notification', (data) => {
     if (data.data) {
       const notif = convertNotification(data.data);

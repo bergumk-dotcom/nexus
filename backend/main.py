@@ -11,6 +11,8 @@ from backend.routes import social
 from backend.routes import risk
 from backend.routes import investments
 from backend.routes import notifications
+from backend.routes import analytics
+from backend.routes import reports
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -42,6 +44,8 @@ app.include_router(social.router, prefix="/api/v1", tags=["social"])
 app.include_router(risk.router, prefix="/api/v1", tags=["risks"])
 app.include_router(investments.router, prefix="/api/v1", tags=["investments"])
 app.include_router(notifications.router, prefix="/api/v1", tags=["notifications"])
+app.include_router(analytics.router, prefix="/api/v1", tags=["analytics"])
+app.include_router(reports.router, prefix="/api/v1", tags=["reports"])
 
 @app.get("/")
 def read_root():

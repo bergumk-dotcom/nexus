@@ -1,8 +1,9 @@
 from fastapi import APIRouter, HTTPException, Body
 from typing import List
 from backend.config.db import db
-from backend.models.risk import Risk, RiskSeverity, RiskStatus
+from backend.models.risk import Risk, RiskSeverity, RiskStatus, RiskUpdate
 from datetime import datetime, timedelta
+from bson import ObjectId
 
 router = APIRouter()
 
@@ -92,6 +93,39 @@ async def create_risk(risk: Risk):
         new_risk = await collection.insert_one(risk_dict)
         created_risk = await collection.find_one({"_id": new_risk.inserted_id})
         return created_risk
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.patch("/risks/{id}", response_model=Risk)
+async def update_risk(id: str, risk_update: RiskUpdate):
+    try:
+        collection = db.get_collection("risks")
+        
+        if not ObjectId.is_valid(id):
+             raise HTTPException(status_code=400, detail="Invalid ID format")
+
+        update_data = {k: v for k, v in risk_update.model_dump().items() if v is not None}
+        
+        if not update_data:
+            # If no fields provided, just return the existing object or 400.
+            # Returning existing object is safer.
+            existing_risk = await collection.find_one({"_id": ObjectId(id)})
+            if not existing_risk:
+                raise HTTPException(status_code=404, detail="Risk not found")
+            return existing_risk
+
+        result = await collection.update_one(
+            {"_id": ObjectId(id)},
+            {"$set": update_data}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Risk not found")
+            
+        updated_risk = await collection.find_one({"_id": ObjectId(id)})
+        return updated_risk
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

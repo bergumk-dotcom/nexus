@@ -84,7 +84,7 @@ export interface AuthContextType {
   isLoading: boolean;
   login: (credentials: LoginCredentials) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   hasScope: (scope: Scope | string) => boolean;
   hasAnyScope: (scopes: (Scope | string)[]) => boolean;

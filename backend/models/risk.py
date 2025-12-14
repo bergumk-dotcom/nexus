@@ -32,3 +32,10 @@ class Risk(BaseModel):
         "populate_by_name": True,
         "json_encoders": {datetime: lambda v: v.isoformat()}
     }
+
+class RiskUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    severity: Optional[RiskSeverity] = None
+    category: Optional[str] = None
+    status: Optional[RiskStatus] = None

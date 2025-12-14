@@ -40,7 +40,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           setUser(currentUser);
         } catch (error) {
           // Token is invalid or expired
-          authService.logout();
+          await authService.logout();
           setUser(null);
         }
       }
@@ -107,16 +107,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   /**
    * Logout function
    */
-  const logout = (): void => {
-    authService.logout();
-    setUser(null);
-    
-    toast({
-      title: 'Logged Out',
-      description: 'You have been successfully logged out.',
-    });
-    
-    navigate('/login');
+  const logout = async (): Promise<void> => {
+    try {
+      await authService.logout();
+    } catch (error) {
+      // Ignore logout errors
+      console.error('Logout failed:', error);
+    } finally {
+      setUser(null);
+      
+      toast({
+        title: 'Logged Out',
+        description: 'You have been successfully logged out.',
+      });
+      
+      navigate('/login');
+    }
   };
 
   /**
@@ -128,7 +134,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setUser(currentUser);
     } catch (error) {
       // If refresh fails, logout
-      logout();
+      await logout();
     }
   };
 

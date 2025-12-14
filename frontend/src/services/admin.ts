@@ -15,7 +15,7 @@ import {
   Role,
 } from '@/types/admin';
 
-const BASE_PATH = '/api/v1/admin';
+const BASE_PATH = '/admin';
 
 /**
  * Get list of all users (admin only)

@@ -11,6 +11,8 @@ export interface Investment {
   roi: number;
   maturity_level: string;
   timestamp: string;
+  investment_type?: string;
+  estimated_value?: number;
 }
 
 export interface InvestmentCreate {

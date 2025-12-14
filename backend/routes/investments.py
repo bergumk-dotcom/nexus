@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from typing import List
 from backend.config.db import db
-from backend.models.investment import AIInvestment
+from backend.models.investment import AIInvestment, AIInvestmentCreate
 from datetime import datetime, timedelta
 
 router = APIRouter()
@@ -18,6 +18,20 @@ async def get_investments():
         cursor = collection.find({}).sort("investment_amount", -1)
         investments = await cursor.to_list(length=100)
         return investments
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/investments", response_model=AIInvestment)
+async def create_investment(investment: AIInvestmentCreate):
+    try:
+        investment_dict = investment.model_dump()
+        investment_dict["timestamp"] = datetime.utcnow()
+        
+        collection = db.get_collection("ai_investments")
+        result = await collection.insert_one(investment_dict)
+        
+        created_investment = await collection.find_one({"_id": result.inserted_id})
+        return created_investment
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

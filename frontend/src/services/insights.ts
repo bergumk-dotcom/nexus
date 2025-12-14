@@ -10,10 +10,29 @@ import {
   TrendData,
   TrendsParams,
   InsightsSummary,
+  MarketTrend,
+  SentimentAnalysis,
 } from '@/types/insights';
 
 const SOCIAL_PATH = '';
 const DASHBOARD_PATH = '/dashboard';
+const MARKET_PATH = '/market';
+
+/**
+ * Get market trends
+ */
+export const getMarketTrends = async (): Promise<MarketTrend[]> => {
+  const response = await apiClient.get<MarketTrend[]>(`${MARKET_PATH}/trends`);
+  return response.data;
+};
+
+/**
+ * Get sentiment analysis
+ */
+export const getSentimentAnalysis = async (): Promise<SentimentAnalysis> => {
+  const response = await apiClient.get<SentimentAnalysis>(`${MARKET_PATH}/sentiment`);
+  return response.data;
+};
 
 /**
  * Search social mentions

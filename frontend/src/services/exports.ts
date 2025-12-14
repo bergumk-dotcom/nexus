@@ -6,7 +6,7 @@
 
 // import apiClient from './api';
 
-// const BASE_PATH = '/api/v1/export';
+// const BASE_PATH = '/export';
 
 /**
  * Export format types
