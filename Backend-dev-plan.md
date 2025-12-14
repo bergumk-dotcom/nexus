@@ -1,226 +1,263 @@
-# Backend Development Plan: Market Intelligence & Social Monitoring Platform
+# Backend Development Plan
 
-## 1. Executive Summary
-This document outlines the technical architecture, database design, and development roadmap for the backend of the Market Intelligence & Social Monitoring Dashboard. The backend is designed to support high-throughput data ingestion, real-time AI processing (sentiment analysis, risk detection), and low-latency data delivery to the frontend dashboard.
-
-**Core Technical Objectives:**
-*   **Scalable Data Ingestion:** Robust pipeline to crawl/consume data from multiple social platforms and news sources every 5 minutes.
-*   **Real-time Intelligence:** Integrated AI/ML pipeline to classify sentiment, detect risks, and identify trends immediately upon data ingestion.
-*   **High-Performance API:** Sub-500ms response times for complex analytical queries using optimized indexing and caching.
-*   **Secure & Compliant:** Enterprise-grade security (RBAC, Encryption) to meet SOC 2 and GDPR requirements.
+## 1️⃣ Executive Summary
+- **Goal:** Build a robust, scalable backend for the Market Intelligence & Social Monitoring Dashboard.
+- **Tech Stack:** FastAPI (Python 3.13), MongoDB Atlas (Motor/Pydantic v2).
+- **Constraints:** No Docker, single-branch Git flow (`main`), manual verification per task.
+- **Strategy:** We will execute 7 dynamic sprints to implement authentication, data ingestion, and all reporting modules visible in the frontend.
 
 ---
 
-## 2. System Architecture
+## 2️⃣ In-Scope & Success Criteria
 
-### 2.1 Technology Stack
-We have selected a Python-centric stack to unify the web API and Data Science/ML components, reducing context switching and simplifying the deployment pipeline.
+### In-Scope Features
+- **Authentication:** Signup, Login (JWT), Logout, Get Current User.
+- **Dashboard Overview:** Aggregated metrics, recent activity, and high-level trends.
+- **Market Insights:** Trend data, category performance.
+- **Partner Alignment:** Partner scoring, engagement tracking.
+- **Social Monitoring:** Social mentions, platform filtering, sentiment analysis.
+- **Risk & Compliance:** Risk logging, severity classification, status updates.
+- **AI Investments:** Investment tracking, ROI analysis.
+- **Notifications:** Real-time alerts (via polling/endpoints).
 
-*   **Core Framework:** **FastAPI (Python)**
-    *   *Why:* Native async support for high-concurrency scraping/IO; Pydantic for robust data validation; seamless integration with AI/ML libraries.
-*   **Task Queue:** **Celery + Redis**
-    *   *Why:* Handling background scraping jobs, ML inference tasks, and scheduled reports.
-*   **Databases:**
-    *   **Primary (Relational):** **PostgreSQL** - For structured data (Users, Tenants, Alerts, Defined Risks, Configurations).
-    *   **Search & Analytics (NoSQL):** **Elasticsearch** (or OpenSearch) - For storing millions of social mentions, articles, and enabling full-text search/aggregation.
-*   **Caching:** **Redis** - For API response caching and real-time Pub/Sub for WebSocket events.
-*   **AI/ML:** **Hugging Face Transformers / PyTorch** - For local inference of sentiment and entity extraction models.
-
-### 2.2 High-Level Architecture
-```mermaid
-graph TD
-    Client[Frontend SPA]
-    LB[Load Balancer]
-    API[FastAPI Gateway]
-    WS[WebSocket Manager]
-    
-    subgraph "Data Storage"
-        PG[(PostgreSQL)]
-        ES[(Elasticsearch)]
-        Redis[(Redis Cache)]
-    end
-    
-    subgraph "Background Workers"
-        Q[Celery Queue]
-        Crawler[Crawler Service]
-        ML[AI/ML Engine]
-        Notifier[Notification Service]
-    end
-    
-    Client -- REST --> LB
-    Client -- Socket.IO --> LB
-    LB --> API
-    API --> PG
-    API --> ES
-    API --> Redis
-    
-    API -- Enqueue Task --> Q
-    Q --> Crawler
-    Q --> ML
-    Q --> Notifier
-    
-    Crawler -- Raw Data --> ES
-    Crawler -- Trigger Analysis --> Q
-    ML -- Enriched Data --> ES
-    ML -- Risk Alert --> Notifier
-    Notifier --> WS
-    WS --> Client
-```
+### Success Criteria
+- All frontend pages render with live data from MongoDB.
+- `POST /auth/login` returns a valid JWT; protected routes reject invalid tokens.
+- All manual test steps pass via the Frontend UI.
+- Code is pushed to `main` only after sprint verification.
 
 ---
 
-## 3. Core Services & Implementation Details
+## 3️⃣ API Design
 
-### 3.1 Data Ingestion Service (The "Crawler")
-*   **Responsibility:** Fetch data from Twitter/X, LinkedIn, Reddit, News APIs.
-*   **Strategy:** Hybrid approach.
-    *   *Official APIs:* Priority for stability (e.g., Reddit API, NewsAPI).
-    *   *Headless Browsing:* Playwright/Selenium for sites with limited API access (fallback).
-*   **Scheduling:** Celery Beat for periodic tasks (5-minute intervals).
-*   **Deduplication:** Check content hash against Redis bloom filter before processing.
+**Base Path:** `/api/v1`  
+**Error Format:** `{ "detail": "Error message" }`
 
-### 3.2 AI & Intelligence Engine
-*   **Pipeline:**
-    1.  **Text Cleaning:** Remove HTML tags, normalize unicode.
-    2.  **Language Detection:** `langdetect` library.
-    3.  **Sentiment Analysis:** Fine-tuned BERT model (Multilingual) to output Positive/Negative/Neutral + Confidence Score.
-    4.  **NER (Named Entity Recognition):** Extract Competitor Names, Products, Locations.
-    5.  **Risk Classifier:** Custom classifier trained to flag "Compliance", "Privacy", "Reputation" risks based on keywords and semantic context.
-    6.  **Trend Forecasting:** Time-series analysis (using libraries like Prophet or ARIMA) to predict 7-day sentiment and volume trends.
+### Authentication
+- `POST /auth/signup` - Register new user (Argon2 hashing).
+- `POST /auth/login` - Authenticate & return JWT (OAuth2PasswordRequestForm).
+- `POST /auth/logout` - (Client-side token removal).
+- `GET /auth/me` - Validate token & return user profile.
 
-### 3.3 Notification Service
-*   **Triggers:** 
-    *   Sentiment Score drops below threshold (-0.5).
-    *   Risk detected with "Critical" severity.
-    *   Competitor mention volume spike (> 200% over 1h avg).
-*   **Channels:**
-    *   **In-App:** Push to Redis Pub/Sub -> WebSocket.
-    *   **External:** SMTP (Email), Webhooks (Slack/Teams).
+### Dashboard & Summary
+- `GET /summary` - Aggregate counts (mentions, risks, partners) & top keywords.
+- `GET /trends` - Daily sentiment/volume data for charts.
+
+### Domain Features
+- `GET /market-trends` - List market trends.
+- `GET /partners` - List partner alignment scores.
+- `GET /social-mentions` - List social mentions with filtering.
+- `GET /competitors` - List competitor activities.
+- `GET /risks` - List risks.
+- `POST /risks` - Create/Report a new risk.
+- `PATCH /risks/{id}` - Update risk status.
+- `GET /investments` - List AI investments.
+- `GET /notifications` - List user notifications.
 
 ---
 
-## 4. Database Schema Design
+## 4️⃣ Data Model (MongoDB Atlas)
 
-### 4.1 PostgreSQL (Relational)
+### `users`
+- `email` (string, unique)
+- `hashed_password` (string)
+- `full_name` (string)
+- `role` (string, default: "user")
+- *Example:* `{ "email": "admin@example.com", "role": "admin" }`
 
-**Users & Auth**
-*   `users`: id, email, password_hash, role (admin/product_owner/ops), last_login
-*   `organizations`: id, name, subscription_tier
+### `market_trends`
+- `category` (string)
+- `value` (float)
+- `change` (float)
+- `timestamp` (datetime)
+- *Example:* `{ "category": "AI/ML", "value": 85.5, "change": 12.0 }`
 
-**Configuration**
-*   `monitored_keywords`: id, term, category (competitor/brand/industry), active
-*   `alert_rules`: id, user_id, metric (sentiment/volume), threshold, channel
+### `partner_alignments`
+- `partner_name` (string)
+- `satisfaction_score` (int)
+- `alignment_score` (int)
+- `engagement_level` (enum: high, medium, low)
+- *Example:* `{ "partner_name": "TechCorp", "satisfaction_score": 88 }`
 
-**Business Logic**
-*   `partners`: id, name, alignment_score, last_audit
-*   `partner_metrics`: id, partner_id, date, satisfaction_score, engagement_level (For trend analysis)
-*   `ai_investments`: id, company_name, investment_type, amount, date, description, opportunity_score
-*   `risks`: id, source_mention_id, severity, assigned_to_user_id, status (open/resolved)
+### `social_mentions`
+- `platform` (enum: twitter, linkedin, etc.)
+- `content` (string)
+- `author` (string)
+- `sentiment` (enum: positive, negative, neutral)
+- `is_influencer` (bool)
+- `timestamp` (datetime)
 
-### 4.2 Elasticsearch (Document Store)
+### `risks`
+- `title` (string)
+- `description` (string)
+- `severity` (enum: critical, high, medium, low)
+- `category` (string)
+- `status` (enum: open, in-progress, resolved)
+- `timestamp` (datetime)
 
-**Index: `social_mentions`**
-```json
-{
-  "id": "unique_hash",
-  "content": "Full text of the tweet/post",
-  "platform": "twitter",
-  "author": "handle",
-  "timestamp": "2025-12-01T10:00:00Z",
-  "metrics": {
-    "likes": 50,
-    "shares": 10
-  },
-  "analysis": {
-    "sentiment_label": "negative",
-    "sentiment_score": -0.85,
-    "entities": ["CompetitorX", "AI Ethics"],
-    "risk_flags": ["compliance_warning"]
-  }
-}
-```
-
----
-
-## 5. API Specification
-
-### 5.1 Endpoints (REST)
-
-**Market & Social Insights**
-*   `GET /api/v1/insights/trends?range=7d`: Aggregated trend data for charts.
-*   `GET /api/v1/mentions?filter=...`: Paginated list of mentions from Elasticsearch.
-*   `GET /api/v1/mentions/{id}/analysis`: Detailed AI breakdown of a specific post.
-
-**Global Search**
-*   `GET /api/v1/search`: Unified search across mentions, risks, partners, and investments.
-
-**Competitors**
-*   `GET /api/v1/competitors/{id}/comparison`: Compare internal brand vs. competitor metrics.
-
-**Partners**
-*   `GET /api/v1/partners`: List all partners with high-level alignment scores.
-*   `GET /api/v1/partners/{id}/metrics`: Detailed alignment and satisfaction metrics history.
-
-**AI Investment Intelligence**
-*   `GET /api/v1/investments`: List tracked AI investments and opportunities.
-*   `GET /api/v1/investments/trends`: Aggregate investment data over time.
-
-**Risks**
-*   `GET /api/v1/risks`: List active risks.
-*   `PATCH /api/v1/risks/{id}`: Update status (e.g., Acknowledge/Resolve).
-
-**Exports**
-*   `GET /api/v1/reports/export`: Trigger async job to generate PDF/CSV (returns job_id).
-
-**Configuration**
-*   `POST /api/v1/config/keywords`: Add new terms to track.
-
-### 5.2 Real-time (WebSocket)
-*   **Endpoint:** `ws://api/ws/notifications`
-*   **Events:**
-    *   `new_mention`: Payload with snippet and sentiment.
-    *   `alert_trigger`: Critical system alert.
+### `ai_investments`
+- `technology` (string)
+- `investment_amount` (float)
+- `roi` (float)
+- `maturity_level` (string)
 
 ---
 
-## 6. Security & Infrastructure
+## 5️⃣ Frontend Audit & Feature Map
 
-### 6.1 Security
-*   **Authentication:** JWT (JSON Web Tokens) with expiration.
-*   **RBAC:** Middleware to check scopes (e.g., `write:config` only for Admins).
-*   **Data Protection:**
-    *   Encryption at Rest (AES-256 for DB volumes).
-    *   TLS 1.3 for all data in transit.
-
-### 6.2 Performance Optimization
-*   **Caching Strategy:** Cache complex aggregation results (e.g., "Weekly Sentiment Trend") in Redis for 5 minutes.
-*   **Database Indexing:** Composite indexes on PostgreSQL (status + assignee).
-*   **Rate Limiting:** `slowapi` implementation to prevent scraper abuse on our API.
-
-### 6.3 Deployment
-*   **Containerization:** Docker & Docker Compose.
-*   **CI/CD:** GitHub Actions -> AWS ECS or DigitalOcean App Platform.
+| Page / Component | Route | Endpoint Needed | Model |
+| :--- | :--- | :--- | :--- |
+| **Login** | `/login` | `POST /auth/login` | User |
+| **Register** | `/register` | `POST /auth/signup` | User |
+| **Overview** | `/` | `GET /summary`, `GET /trends`, `GET /risks` | Mixed |
+| **Market Insights** | `/market-insights` | `GET /market-trends` | MarketTrend |
+| **Partner Alignment** | `/partner-alignment` | `GET /partners` | PartnerAlignment |
+| **Social Monitoring** | `/social-monitoring` | `GET /social-mentions` | SocialMention |
+| **Risk & Compliance** | `/risk-compliance` | `GET /risks`, `POST /risks` | Risk |
+| **AI Investments** | `/ai-investments` | `GET /investments` | AIInvestment |
+| **Notifications** | (Topbar) | `GET /notifications` | Notification |
 
 ---
 
-## 7. Development Phases
+## 6️⃣ Configuration & ENV Vars
+- `APP_ENV`: `development`
+- `PORT`: `8000`
+- `MONGODB_URI`: `mongodb+srv://...`
+- `JWT_SECRET`: `[generated-secret]`
+- `JWT_EXPIRES_IN`: `86400` (1 day)
+- `CORS_ORIGINS`: `http://localhost:5173,http://localhost:3000`
 
-### Phase 1: Foundation (Weeks 1-2)
-*   Setup FastAPI project structure.
-*   Configure PostgreSQL and Elasticsearch connections.
-*   Implement User Auth (JWT).
+---
 
-### Phase 2: Ingestion & Analysis (Weeks 3-4)
-*   Build Basic Scraper/Ingestion for NewsAPI (mock social data if API access restricted).
-*   Implement basic Sentiment Analysis model integration.
-*   Create `social_mentions` index and storage logic.
+## 7️⃣ Testing Strategy (Manual via Frontend)
+- **Validation:** All features must be verified by clicking through the running Frontend connected to the local Backend.
+- **Process:**
+  1. Implement task backend logic.
+  2. Perform "Manual Test Step" in browser.
+  3. If pass, mark done. If fail, fix & retry.
+- **Merge Rule:** Commit to `main` only when all tasks in a sprint are verified.
 
-### Phase 3: Dashboard API (Weeks 5-6)
-*   Build Aggregation Endpoints for charts.
-*   Implement WebSocket for real-time feed.
+---
 
-### Phase 4: Risk & Advanced Features (Weeks 7-8)
-*   Implement Risk Classification logic.
-*   Build Alerting/Notification system.
-*   Finalize Partner Alignment module.
-*   Implement AI Investment Intelligence data collection and endpoints.
+## 🔟 Dynamic Sprint Plan & Backlog
+
+## 🧱 S0 – Environment Setup (Always)
+**Objectives:**
+- Initialize FastAPI project with `uv` or `pip`.
+- Configure MongoDB Atlas connection.
+- Setup CORS and `/healthz`.
+
+**Tasks:**
+- Create `main.py` with FastAPI app and CORS.
+  - *Test Step:* Run app, check `http://localhost:8000/docs`.
+  - *User Test Prompt:* "Verify Swagger UI loads."
+- Connect to MongoDB using Motor.
+  - *Test Step:* `/healthz` endpoint returns `{"status": "ok", "db": "connected"}`.
+  - *User Test Prompt:* "Check health endpoint response."
+- Initialize Git & `.gitignore`.
+
+**Definition of Done:**
+- Backend running on port 8000.
+- Frontend connected (update `vite.config` or `.env` if needed).
+
+---
+
+## 🧩 S1 – Basic Auth
+**Objectives:**
+- Secure the app with JWT Authentication.
+
+**Tasks:**
+- Implement User Model & Pydantic Schemas.
+- Create `POST /auth/signup` endpoint.
+  - *Test Step:* Use Frontend Register page to create an account.
+  - *User Test Prompt:* "Register a new user 'test@example.com' and ensure success message."
+- Create `POST /auth/login` endpoint (OAuth2 form data).
+  - *Test Step:* Use Frontend Login page.
+  - *User Test Prompt:* "Login with new account. Verify redirection to Overview."
+- Create `GET /auth/me` endpoint.
+  - *Test Step:* Check Network tab on Overview page load.
+  - *User Test Prompt:* "Ensure /me call succeeds after login."
+
+**Definition of Done:**
+- User can signup, login, and stay authenticated.
+
+---
+
+## 📊 S2 – Dashboard Overview Data
+**Objectives:**
+- Populate the main dashboard with aggregated data.
+
+**Tasks:**
+- Create `GET /summary` endpoint (returns counts for mentions, risks, partners).
+  - *Test Step:* Load Overview page, verify top cards show numbers (not skeletons).
+  - *User Test Prompt:* "Verify Summary Cards display real numbers."
+- Create `GET /trends` endpoint (sentiment history).
+  - *Test Step:* Verify 'Sentiment Trends' chart renders.
+  - *User Test Prompt:* "Check if the Sentiment Line Chart is populated."
+
+**Definition of Done:**
+- Overview page loads without errors or skeletons.
+
+---
+
+## 📈 S3 – Market & Partner Insights
+**Objectives:**
+- Enable specific analytic views.
+
+**Tasks:**
+- Create `GET /market-trends` with seeding script.
+  - *Test Step:* Visit 'Market Insights' page.
+  - *User Test Prompt:* "Verify market trend list/charts are visible."
+- Create `GET /partners` endpoint.
+  - *Test Step:* Visit 'Partner Alignment' page.
+  - *User Test Prompt:* "Verify partner list and alignment scores."
+
+**Definition of Done:**
+- Market and Partner pages fully functional.
+
+---
+
+## 💬 S4 – Social Monitoring
+**Objectives:**
+- Social media data feed.
+
+**Tasks:**
+- Create `SocialMention` model.
+- Create `GET /social-mentions` with filtering (platform, sentiment).
+  - *Test Step:* Visit 'Social Monitoring' page.
+  - *User Test Prompt:* "Verify feed loads. Test filters (e.g., filter by 'twitter')."
+
+**Definition of Done:**
+- Social monitoring feed works with filters.
+
+---
+
+## ⚠️ S5 – Risks & Compliance
+**Objectives:**
+- Risk management module.
+
+**Tasks:**
+- Create `Risk` model.
+- Create `GET /risks` and `POST /risks`.
+  - *Test Step:* Visit 'Risk & Compliance'.
+  - *User Test Prompt:* "Verify risk list. (If UI allows) Create a new risk and verify it appears."
+
+**Definition of Done:**
+- Risk board is active.
+
+---
+
+## 🤖 S6 – AI Investment & Notifications
+**Objectives:**
+- Finalize remaining modules.
+
+**Tasks:**
+- Create `GET /investments`.
+  - *Test Step:* Visit 'AI Investments' page.
+  - *User Test Prompt:* "Verify Investment table/cards."
+- Create `GET /notifications`.
+  - *Test Step:* Click Notification Bell in top bar.
+  - *User Test Prompt:* "Verify notification list drops down."
+
+**Definition of Done:**
+- All pages verified. Project complete.

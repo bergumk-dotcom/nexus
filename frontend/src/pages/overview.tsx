@@ -1,8 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { TrendingUp, TrendingDown, AlertTriangle, Users, MessageSquare, Heart } from 'lucide-react';
-import { useSummary, useTrends } from '@/hooks/use-insights';
+import { useDashboardSummary, useDashboardTrends } from '@/hooks/use-dashboard';
 import { useRisks } from '@/hooks/use-risks';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { ComposedChart, Line, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -10,9 +10,9 @@ import { useWebSocketEvent } from '@/contexts/WebSocketContext';
 import { useCallback } from 'react';
 
 export default function Overview() {
-  const { data: summary, loading: summaryLoading, error: summaryError, refetch: refetchSummary } = useSummary();
-  const { data: trends, loading: trendsLoading, error: trendsError, refetch: refetchTrends } = useTrends({ days: 30 });
-  const { data: risksData, loading: risksLoading, error: risksError, refetch: refetchRisks } = useRisks({ limit: 5 });
+  const { data: summary, loading: summaryLoading, error: summaryError, refetch: refetchSummary } = useDashboardSummary();
+  const { data: trends, loading: trendsLoading, error: trendsError, refetch: refetchTrends } = useDashboardTrends();
+  const { data: risksData, loading: risksLoading, error: risksError, refetch: refetchRisks } = useRisks();
 
   // Handle real-time updates
   const handleNewMention = useCallback(() => {
@@ -32,17 +32,17 @@ export default function Overview() {
     refetchSummary?.();
   }, [refetchSummary]);
 
+  // Calculate average sentiment
+  const averageSentiment = trends && trends.length > 0
+    ? Math.round((trends.reduce((acc, curr) => acc + curr.sentiment, 0) / trends.length) * 100) / 100
+    : 0;
+
   // Subscribe to WebSocket events
   useWebSocketEvent('new_mention', handleNewMention);
   useWebSocketEvent('new_risk', handleNewRisk);
   useWebSocketEvent('risk_updated', handleNewRisk);
   useWebSocketEvent('partner_updated', handlePartnerUpdated);
 
-  // Calculate sentiment percentage
-  const sentimentPercentage = summary?.sentiment_breakdown 
-    ? Math.round((summary.sentiment_breakdown.positive / 
-        (summary.sentiment_breakdown.positive + summary.sentiment_breakdown.negative + summary.sentiment_breakdown.neutral)) * 100)
-    : 0;
 
   // Show error state
   if (summaryError || trendsError || risksError) {
@@ -82,10 +82,10 @@ export default function Overview() {
               <Skeleton className="h-8 w-20" />
             ) : (
               <>
-                <div className="text-2xl font-bold">{summary?.total_mentions || 0}</div>
+                <div className="text-2xl font-bold">{summary?.social_mentions || 0}</div>
                 <p className="text-xs text-muted-foreground flex items-center mt-1">
                   <TrendingUp className="h-3 w-3 mr-1 text-green-500" />
-                  Last 7 days
+                  Total analyzed mentions
                 </p>
               </>
             )}
@@ -94,18 +94,17 @@ export default function Overview() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Positive Sentiment</CardTitle>
+            <CardTitle className="text-sm font-medium">Average Sentiment</CardTitle>
             <Heart className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            {summaryLoading ? (
+            {summaryLoading || trendsLoading ? (
               <Skeleton className="h-8 w-20" />
             ) : (
               <>
-                <div className="text-2xl font-bold">{sentimentPercentage}%</div>
+                <div className="text-2xl font-bold">{averageSentiment}</div>
                 <p className="text-xs text-muted-foreground flex items-center mt-1">
-                  <TrendingUp className="h-3 w-3 mr-1 text-green-500" />
-                  {summary?.sentiment_breakdown.positive || 0} positive mentions
+                  Based on recent trends
                 </p>
               </>
             )}
@@ -122,9 +121,9 @@ export default function Overview() {
               <Skeleton className="h-8 w-20" />
             ) : (
               <>
-                <div className="text-2xl font-bold">{summary?.recent_risks || 0}</div>
+                <div className="text-2xl font-bold">{summary?.active_risks || 0}</div>
                 <p className="text-xs text-muted-foreground flex items-center mt-1">
-                  {summary?.recent_risks && summary.recent_risks > 0 ? (
+                  {summary?.active_risks && summary.active_risks > 0 ? (
                     <>
                       <TrendingDown className="h-3 w-3 mr-1 text-red-500" />
                       Requires attention
@@ -148,9 +147,9 @@ export default function Overview() {
               <Skeleton className="h-8 w-20" />
             ) : (
               <>
-                <div className="text-2xl font-bold">{summary?.active_partners || 0}</div>
+                <div className="text-2xl font-bold">{summary?.partner_alignments || 0}</div>
                 <p className="text-xs text-muted-foreground flex items-center mt-1">
-                  All partners aligned
+                  Partner alignments
                 </p>
               </>
             )}
@@ -162,23 +161,24 @@ export default function Overview() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
-            <CardTitle>Sentiment Trends (30 Days)</CardTitle>
-            <CardDescription>Daily sentiment distribution</CardDescription>
+            <CardTitle>Sentiment & Volume Trends</CardTitle>
+            <CardDescription>Daily sentiment score and volume</CardDescription>
           </CardHeader>
           <CardContent>
             {trendsLoading ? (
               <Skeleton className="h-[300px] w-full" />
             ) : trends && trends.length > 0 ? (
               <ResponsiveContainer width="100%" height={300}>
-                <LineChart data={trends}>
+                <ComposedChart data={trends}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" tick={{ fontSize: 12 }} />
-                  <YAxis />
-                  <Tooltip />
-                  <Line type="monotone" dataKey="positive" stroke="#28A745" strokeWidth={2} name="Positive" />
-                  <Line type="monotone" dataKey="negative" stroke="#DC3545" strokeWidth={2} name="Negative" />
-                  <Line type="monotone" dataKey="neutral" stroke="#6C757D" strokeWidth={2} name="Neutral" />
-                </LineChart>
+                  <XAxis dataKey="date" tick={{ fontSize: 12 }} tickFormatter={(value) => new Date(value).toLocaleDateString()} />
+                  <YAxis yAxisId="left" />
+                  <YAxis yAxisId="right" orientation="right" />
+                  <Tooltip labelFormatter={(value) => new Date(value).toLocaleDateString()} />
+                  <Legend />
+                  <Bar yAxisId="right" dataKey="volume" fill="#8884d8" name="Volume" />
+                  <Line yAxisId="left" type="monotone" dataKey="sentiment" stroke="#28A745" strokeWidth={2} name="Sentiment" />
+                </ComposedChart>
               </ResponsiveContainer>
             ) : (
               <div className="h-[300px] flex items-center justify-center text-muted-foreground">
@@ -204,8 +204,7 @@ export default function Overview() {
               <div className="space-y-3">
                 {summary.top_keywords.slice(0, 5).map((keyword, index) => (
                   <div key={index} className="flex items-center justify-between">
-                    <span className="text-sm font-medium">{keyword.keyword}</span>
-                    <Badge variant="secondary">{keyword.count} mentions</Badge>
+                    <span className="text-sm font-medium">{keyword}</span>
                   </div>
                 ))}
               </div>
@@ -220,57 +219,7 @@ export default function Overview() {
 
       {/* Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Sentiment Breakdown</CardTitle>
-            <CardDescription>Current sentiment distribution</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {summaryLoading ? (
-              <div className="space-y-3">
-                {[1, 2, 3].map((i) => (
-                  <Skeleton key={i} className="h-12 w-full" />
-                ))}
-              </div>
-            ) : summary?.sentiment_breakdown ? (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b">
-                  <div className="flex items-center gap-2">
-                    <Badge variant="default">Positive</Badge>
-                    <span className="text-sm text-muted-foreground">
-                      {Math.round((summary.sentiment_breakdown.positive / summary.total_mentions) * 100)}%
-                    </span>
-                  </div>
-                  <span className="text-2xl font-bold">{summary.sentiment_breakdown.positive}</span>
-                </div>
-                <div className="flex items-center justify-between pb-3 border-b">
-                  <div className="flex items-center gap-2">
-                    <Badge variant="secondary">Neutral</Badge>
-                    <span className="text-sm text-muted-foreground">
-                      {Math.round((summary.sentiment_breakdown.neutral / summary.total_mentions) * 100)}%
-                    </span>
-                  </div>
-                  <span className="text-2xl font-bold">{summary.sentiment_breakdown.neutral}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Badge variant="destructive">Negative</Badge>
-                    <span className="text-sm text-muted-foreground">
-                      {Math.round((summary.sentiment_breakdown.negative / summary.total_mentions) * 100)}%
-                    </span>
-                  </div>
-                  <span className="text-2xl font-bold">{summary.sentiment_breakdown.negative}</span>
-                </div>
-              </div>
-            ) : (
-              <div className="text-center text-muted-foreground py-8">
-                No sentiment data available
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
+        <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Active Risks</CardTitle>
             <CardDescription>Risks requiring attention</CardDescription>
@@ -282,14 +231,14 @@ export default function Overview() {
                   <Skeleton key={i} className="h-16 w-full" />
                 ))}
               </div>
-            ) : risksData?.items && risksData.items.length > 0 ? (
+            ) : risksData && risksData.length > 0 ? (
               <div className="space-y-4">
-                {risksData.items.map((risk) => (
-                  <div key={risk.id} className="flex items-start gap-3 pb-3 border-b last:border-0">
+                {risksData.slice(0, 5).map((risk) => (
+                  <div key={risk.id || risk._id} className="flex items-start gap-3 pb-3 border-b last:border-0">
                     <Badge variant={
-                      risk.severity === 'critical' ? 'destructive' : 
-                      risk.severity === 'high' ? 'destructive' : 
-                      risk.severity === 'medium' ? 'default' : 
+                      risk.severity === 'critical' ? 'destructive' :
+                      risk.severity === 'high' ? 'destructive' :
+                      risk.severity === 'medium' ? 'default' :
                       'secondary'
                     }>
                       {risk.severity}

@@ -75,9 +75,26 @@ export const WebSocketProvider: React.FC<WebSocketProviderProps> = ({ children }
    */
   const getWebSocketUrl = useCallback((): string => {
     const token = localStorage.getItem('auth_token');
-    const wsProtocol = API_BASE_URL.startsWith('https') ? 'wss' : 'ws';
-    const wsHost = API_BASE_URL.replace(/^https?:\/\//, '');
-    return `${wsProtocol}://${wsHost}/api/v1/ws/notifications?token=${token}`;
+    
+    // Ensure API_BASE_URL is clean and has no trailing slash
+    let baseUrl = API_BASE_URL;
+    if (baseUrl.endsWith('/')) {
+      baseUrl = baseUrl.slice(0, -1);
+    }
+    
+    // Determine protocol and host
+    let wsProtocol = 'ws';
+    let host = baseUrl;
+
+    if (baseUrl.startsWith('https://')) {
+      wsProtocol = 'wss';
+      host = baseUrl.replace('https://', '');
+    } else if (baseUrl.startsWith('http://')) {
+      wsProtocol = 'ws';
+      host = baseUrl.replace('http://', '');
+    }
+
+    return `${wsProtocol}://${host}/api/v1/ws/notifications?token=${token}`;
   }, []);
 
   /**

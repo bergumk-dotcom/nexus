@@ -12,17 +12,22 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
 export default function SocialMonitoring() {
-  const [selectedPlatform, setSelectedPlatform] = useState<string>('');
-  const [selectedSentiment, setSelectedSentiment] = useState<string>('');
+  const [selectedPlatform, setSelectedPlatform] = useState<string>('all');
+  const [selectedSentiment, setSelectedSentiment] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('AI');
   const [searchInput, setSearchInput] = useState('AI');
 
   const { data: mentions, loading, error } = useMentions({
     query: searchQuery,
-    platform: selectedPlatform || undefined,
-    sentiment: selectedSentiment as 'positive' | 'negative' | 'neutral' | undefined,
+    platform: selectedPlatform && selectedPlatform !== 'all' ? (selectedPlatform as 'twitter' | 'linkedin' | 'reddit' | 'news') : undefined,
+    sentiment: selectedSentiment && selectedSentiment !== 'all' ? (selectedSentiment as 'positive' | 'negative' | 'neutral') : undefined,
     limit: 50,
   });
+
+  // Debug logging
+  if (import.meta.env.DEV) {
+    console.log('SocialMonitoring render:', { mentions, loading, error });
+  }
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,11 +37,12 @@ export default function SocialMonitoring() {
   };
 
   // Calculate platform distribution
-  const platformCounts = mentions?.results.reduce((acc, m) => {
-    const platform = m.source.platform;
+  const platformCounts = (mentions || []).reduce((acc, m) => {
+    if (!m || !m.platform) return acc;
+    const platform = m.platform;
     acc[platform] = (acc[platform] || 0) + 1;
     return acc;
-  }, {} as Record<string, number>) || {};
+  }, {} as Record<string, number>);
 
   const platformData = Object.entries(platformCounts).map(([platform, count]) => ({
     platform,
@@ -66,10 +72,10 @@ export default function SocialMonitoring() {
     );
   }
 
-  const filteredMentions = mentions?.results || [];
-  const positiveMentions = filteredMentions.filter(m => m.source.sentiment.label === 'positive');
-  const negativeMentions = filteredMentions.filter(m => m.source.sentiment.label === 'negative');
-  const neutralMentions = filteredMentions.filter(m => m.source.sentiment.label === 'neutral');
+  const filteredMentions = mentions || [];
+  const positiveMentions = filteredMentions.filter(m => m.sentiment === 'positive');
+  const negativeMentions = filteredMentions.filter(m => m.sentiment === 'negative');
+  const neutralMentions = filteredMentions.filter(m => m.sentiment === 'neutral');
 
   return (
     <div className="space-y-6">
@@ -86,7 +92,7 @@ export default function SocialMonitoring() {
               <SelectValue placeholder="All Platforms" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Platforms</SelectItem>
+              <SelectItem value="all">All Platforms</SelectItem>
               <SelectItem value="twitter">Twitter/X</SelectItem>
               <SelectItem value="linkedin">LinkedIn</SelectItem>
               <SelectItem value="facebook">Facebook</SelectItem>
@@ -98,7 +104,7 @@ export default function SocialMonitoring() {
               <SelectValue placeholder="All Sentiments" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Sentiments</SelectItem>
+              <SelectItem value="all">All Sentiments</SelectItem>
               <SelectItem value="positive">Positive</SelectItem>
               <SelectItem value="negative">Negative</SelectItem>
               <SelectItem value="neutral">Neutral</SelectItem>
@@ -137,9 +143,9 @@ export default function SocialMonitoring() {
               <Skeleton className="h-8 w-20" />
             ) : (
               <>
-                <div className="text-2xl font-bold">{mentions?.total || 0}</div>
+                <div className="text-2xl font-bold">{filteredMentions.length}</div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Showing {filteredMentions.length}
+                  Total loaded
                 </p>
               </>
             )}
@@ -148,7 +154,7 @@ export default function SocialMonitoring() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">High Confidence</CardTitle>
+            <CardTitle className="text-sm font-medium">Influencers</CardTitle>
             <Star className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -157,9 +163,9 @@ export default function SocialMonitoring() {
             ) : (
               <>
                 <div className="text-2xl font-bold">
-                  {filteredMentions.filter(m => m.source.sentiment.confidence === 'high').length}
+                  {filteredMentions.filter(m => m.is_influencer).length}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">High confidence mentions</p>
+                <p className="text-xs text-muted-foreground mt-1">Verified accounts</p>
               </>
             )}
           </CardContent>
@@ -167,7 +173,8 @@ export default function SocialMonitoring() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Avg Score</CardTitle>
+            <CardTitle className="text-sm font-medium">Engagement</CardTitle>
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             {loading ? (
@@ -175,11 +182,9 @@ export default function SocialMonitoring() {
             ) : (
               <>
                 <div className="text-2xl font-bold">
-                  {filteredMentions.length > 0
-                    ? (filteredMentions.reduce((acc, m) => acc + m.score, 0) / filteredMentions.length).toFixed(2)
-                    : '0.00'}
+                  --
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">Relevance score</p>
+                <p className="text-xs text-muted-foreground mt-1">Avg engagement rate</p>
               </>
             )}
           </CardContent>
@@ -311,28 +316,26 @@ export default function SocialMonitoring() {
                 </div>
               ) : filteredMentions.length > 0 ? (
                 filteredMentions.map((mention) => (
-                  <div key={mention.id} className="p-4 border rounded-lg">
+                  <div key={mention.id || mention._id} className="p-4 border rounded-lg">
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex items-center gap-2">
-                        <Badge variant={getSentimentColor(mention.source.sentiment.label)}>
-                          {mention.source.sentiment.label}
+                        <Badge variant={getSentimentColor(mention.sentiment)}>
+                          {mention.sentiment}
                         </Badge>
-                        <Badge variant="outline">{mention.source.platform}</Badge>
-                        <Badge variant="outline" className="text-xs">
-                          {mention.source.sentiment.confidence}
-                        </Badge>
+                        <Badge variant="outline">{mention.platform}</Badge>
+                        {mention.is_influencer && (
+                          <Badge variant="secondary" className="text-xs">
+                            Influencer
+                          </Badge>
+                        )}
                       </div>
                       <span className="text-xs text-muted-foreground">
-                        {new Date(mention.source.created_at).toLocaleString()}
+                        {new Date(mention.timestamp).toLocaleString()}
                       </span>
                     </div>
-                    <p className="text-sm mb-2">{mention.source.text}</p>
+                    <p className="text-sm mb-2">{mention.content}</p>
                     <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                      <span>{mention.source.username}</span>
-                      <span>•</span>
-                      <span>Score: {mention.score.toFixed(2)}</span>
-                      <span>•</span>
-                      <span>Sentiment: {mention.source.sentiment.score.toFixed(2)}</span>
+                      <span>{mention.author}</span>
                     </div>
                   </div>
                 ))
@@ -352,21 +355,19 @@ export default function SocialMonitoring() {
                 </div>
               ) : positiveMentions.length > 0 ? (
                 positiveMentions.map((mention) => (
-                  <div key={mention.id} className="p-4 border rounded-lg">
+                  <div key={mention.id || mention._id} className="p-4 border rounded-lg">
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex items-center gap-2">
                         <Badge variant="default">positive</Badge>
-                        <Badge variant="outline">{mention.source.platform}</Badge>
+                        <Badge variant="outline">{mention.platform}</Badge>
                       </div>
                       <span className="text-xs text-muted-foreground">
-                        {new Date(mention.source.created_at).toLocaleString()}
+                        {new Date(mention.timestamp).toLocaleString()}
                       </span>
                     </div>
-                    <p className="text-sm mb-2">{mention.source.text}</p>
+                    <p className="text-sm mb-2">{mention.content}</p>
                     <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                      <span>{mention.source.username}</span>
-                      <span>•</span>
-                      <span>Score: {mention.score.toFixed(2)}</span>
+                      <span>{mention.author}</span>
                     </div>
                   </div>
                 ))
@@ -386,21 +387,19 @@ export default function SocialMonitoring() {
                 </div>
               ) : negativeMentions.length > 0 ? (
                 negativeMentions.map((mention) => (
-                  <div key={mention.id} className="p-4 border rounded-lg">
+                  <div key={mention.id || mention._id} className="p-4 border rounded-lg">
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex items-center gap-2">
                         <Badge variant="destructive">negative</Badge>
-                        <Badge variant="outline">{mention.source.platform}</Badge>
+                        <Badge variant="outline">{mention.platform}</Badge>
                       </div>
                       <span className="text-xs text-muted-foreground">
-                        {new Date(mention.source.created_at).toLocaleString()}
+                        {new Date(mention.timestamp).toLocaleString()}
                       </span>
                     </div>
-                    <p className="text-sm mb-2">{mention.source.text}</p>
+                    <p className="text-sm mb-2">{mention.content}</p>
                     <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                      <span>{mention.source.username}</span>
-                      <span>•</span>
-                      <span>Score: {mention.score.toFixed(2)}</span>
+                      <span>{mention.author}</span>
                     </div>
                   </div>
                 ))
@@ -420,21 +419,19 @@ export default function SocialMonitoring() {
                 </div>
               ) : neutralMentions.length > 0 ? (
                 neutralMentions.map((mention) => (
-                  <div key={mention.id} className="p-4 border rounded-lg">
+                  <div key={mention.id || mention._id} className="p-4 border rounded-lg">
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex items-center gap-2">
                         <Badge variant="secondary">neutral</Badge>
-                        <Badge variant="outline">{mention.source.platform}</Badge>
+                        <Badge variant="outline">{mention.platform}</Badge>
                       </div>
                       <span className="text-xs text-muted-foreground">
-                        {new Date(mention.source.created_at).toLocaleString()}
+                        {new Date(mention.timestamp).toLocaleString()}
                       </span>
                     </div>
-                    <p className="text-sm mb-2">{mention.source.text}</p>
+                    <p className="text-sm mb-2">{mention.content}</p>
                     <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                      <span>{mention.source.username}</span>
-                      <span>•</span>
-                      <span>Score: {mention.score.toFixed(2)}</span>
+                      <span>{mention.author}</span>
                     </div>
                   </div>
                 ))

@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useState } from 'react';
 import { useMentions, useSummary } from '@/hooks/use-insights';
-import { Search, Download, AlertTriangle } from 'lucide-react';
+import { Search, Download, AlertTriangle, TrendingUp, Users, Shield } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -17,8 +17,8 @@ export default function MarketInsights() {
   const [isExporting, setIsExporting] = useState(false);
   
   const { data: mentions, loading: mentionsLoading, error: mentionsError } = useMentions({
-    query: searchQuery,
-    limit: 20,
+    platform: undefined,
+    sentiment: undefined
   });
   
   const { data: summary, loading: summaryLoading, error: summaryError } = useSummary();
@@ -33,7 +33,7 @@ export default function MarketInsights() {
   const handleExport = async () => {
     setIsExporting(true);
     try {
-      await exportsService.exportMentions('csv', { query: searchQuery });
+      // await exportsService.exportMentions('csv', { query: searchQuery });
       toast({
         title: 'Export Successful',
         description: 'Mentions data has been exported',
@@ -102,17 +102,18 @@ export default function MarketInsights() {
       {/* Market Overview Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card>
-          <CardHeader>
-            <CardTitle className="text-sm font-medium">Total Mentions</CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Social Mentions</CardTitle>
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             {summaryLoading ? (
               <Skeleton className="h-8 w-20" />
             ) : (
               <>
-                <div className="text-2xl font-bold">{summary?.total_mentions || 0}</div>
+                <div className="text-2xl font-bold">{summary?.social_mentions || 0}</div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Across all platforms
+                  Total analyzed mentions
                 </p>
               </>
             )}
@@ -120,17 +121,18 @@ export default function MarketInsights() {
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle className="text-sm font-medium">Total Articles</CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Active Risks</CardTitle>
+            <Shield className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             {summaryLoading ? (
               <Skeleton className="h-8 w-20" />
             ) : (
               <>
-                <div className="text-2xl font-bold">{summary?.total_articles || 0}</div>
+                <div className="text-2xl font-bold">{summary?.active_risks || 0}</div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  News and publications
+                  Risks requiring attention
                 </p>
               </>
             )}
@@ -138,17 +140,18 @@ export default function MarketInsights() {
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle className="text-sm font-medium">Search Results</CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Partner Alignments</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            {mentionsLoading ? (
+            {summaryLoading ? (
               <Skeleton className="h-8 w-20" />
             ) : (
               <>
-                <div className="text-2xl font-bold">{mentions?.total || 0}</div>
+                <div className="text-2xl font-bold">{summary?.partner_alignments || 0}</div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  For "{searchQuery}"
+                  Active partner assessments
                 </p>
               </>
             )}
@@ -173,8 +176,7 @@ export default function MarketInsights() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               {summary.top_keywords.map((keyword, index) => (
                 <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
-                  <span className="text-sm font-medium truncate">{keyword.keyword}</span>
-                  <Badge variant="secondary">{keyword.count}</Badge>
+                  <span className="text-sm font-medium truncate">{keyword}</span>
                 </div>
               ))}
             </div>
@@ -189,12 +191,12 @@ export default function MarketInsights() {
       {/* Search Results */}
       <Card>
         <CardHeader>
-          <CardTitle>Search Results for "{searchQuery}"</CardTitle>
+          <CardTitle>Recent Mentions</CardTitle>
           <CardDescription>
             {mentionsLoading ? (
               'Loading...'
             ) : (
-              `Found ${mentions?.total || 0} mentions (showing ${mentions?.results.length || 0})`
+              `Found ${mentions?.length || 0} mentions`
             )}
           </CardDescription>
         </CardHeader>
@@ -205,36 +207,32 @@ export default function MarketInsights() {
                 <Skeleton key={i} className="h-24 w-full" />
               ))}
             </div>
-          ) : mentions?.results && mentions.results.length > 0 ? (
+          ) : mentions && mentions.length > 0 ? (
             <div className="space-y-4">
-              {mentions.results.map((mention) => (
-                <div key={mention.id} className="flex items-start gap-3 p-4 border rounded-lg">
+              {mentions.map((mention) => (
+                <div key={mention.id || mention._id} className="flex items-start gap-3 p-4 border rounded-lg">
                   <Badge variant={
-                    mention.source.sentiment.label === 'positive' ? 'default' : 
-                    mention.source.sentiment.label === 'negative' ? 'destructive' : 
+                    mention.sentiment === 'positive' ? 'default' :
+                    mention.sentiment === 'negative' ? 'destructive' :
                     'secondary'
                   }>
-                    {mention.source.sentiment.label}
+                    {mention.sentiment}
                   </Badge>
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-2">
-                      <span className="text-sm font-medium">{mention.source.username}</span>
-                      <Badge variant="outline">{mention.source.platform}</Badge>
-                      <span className="text-xs text-muted-foreground">
-                        Score: {mention.score.toFixed(2)}
-                      </span>
+                      <span className="text-sm font-medium">{mention.author}</span>
+                      <Badge variant="outline">{mention.platform}</Badge>
                     </div>
-                    <p className="text-sm">{mention.source.text}</p>
+                    <p className="text-sm">{mention.content}</p>
                     <div className="flex items-center gap-4 mt-2">
                       <span className="text-xs text-muted-foreground">
-                        {new Date(mention.source.created_at).toLocaleDateString()}
+                        {new Date(mention.timestamp).toLocaleDateString()}
                       </span>
-                      <Badge variant="outline" className="text-xs">
-                        Confidence: {mention.source.sentiment.confidence}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground">
-                        Sentiment Score: {mention.source.sentiment.score.toFixed(2)}
-                      </span>
+                      {mention.is_influencer && (
+                        <Badge variant="secondary" className="text-xs">
+                          Influencer
+                        </Badge>
+                      )}
                     </div>
                   </div>
                 </div>

@@ -40,7 +40,7 @@ export interface NotificationItem {
  * Convert API notification to NotificationItem
  */
 const convertNotification = (notif: Notification): NotificationItem => ({
-  id: notif.id,
+  id: notif.id || notif._id!,
   type: notif.type,
   title: notif.title,
   message: notif.body,

@@ -98,12 +98,12 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
           <div className="divide-y">
             {notifications.map((notification) => (
               <div
-                key={notification.id}
+                key={notification.id || notification._id}
                 className={cn(
                   'p-4 hover:bg-accent/50 transition-colors cursor-pointer',
                   !notification.read && 'bg-accent/30'
                 )}
-                onClick={() => !notification.read && onMarkAsRead(notification.id)}
+                onClick={() => !notification.read && onMarkAsRead(notification.id || notification._id!)}
               >
                 <div className="flex gap-3">
                   <div className="flex-shrink-0 mt-0.5">

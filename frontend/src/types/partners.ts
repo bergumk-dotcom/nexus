@@ -3,45 +3,20 @@
  * Types for partners and their metrics
  */
 
+export enum EngagementLevel {
+  LOW = "low",
+  MEDIUM = "medium",
+  HIGH = "high"
+}
+
 export interface Partner {
-  id: string;
-  name: string;
+  _id?: string;
+  id?: string;
+  partner_name: string;
+  satisfaction_score: number;
   alignment_score: number;
-  last_audit: string;
-  description?: string;
-  contact_email?: string;
-  contact_name?: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface PartnerCreate {
-  name: string;
-  alignment_score: number;
-  description?: string;
-  contact_email?: string;
-  contact_name?: string;
-  last_audit?: string;
-}
-
-export interface PartnerUpdate {
-  alignment_score?: number;
-  description?: string;
-  contact_email?: string;
-  contact_name?: string;
-  last_audit?: string;
-}
-
-export interface PartnersResponse {
-  items: Partner[];
-  total: number;
-  skip: number;
-  limit: number;
-}
-
-export interface PartnersListParams {
-  skip?: number;
-  limit?: number;
+  engagement_level: EngagementLevel;
+  last_updated: string;
 }
 
 export interface PartnerMetric {

@@ -11,17 +11,22 @@ export default function SentimentAnalysis() {
   const { data: summary, loading: summaryLoading, error: summaryError } = useSummary();
 
   // Calculate percentages
-  const total = summary?.sentiment_breakdown 
-    ? summary.sentiment_breakdown.positive + summary.sentiment_breakdown.negative + summary.sentiment_breakdown.neutral
+  const total = summary?.sentiment_breakdown
+    ? (summary.sentiment_breakdown.positive || 0) + (summary.sentiment_breakdown.negative || 0) + (summary.sentiment_breakdown.neutral || 0)
     : 0;
-  const positivePercent = total > 0 ? Math.round((summary!.sentiment_breakdown.positive / total) * 100) : 0;
-  const negativePercent = total > 0 ? Math.round((summary!.sentiment_breakdown.negative / total) * 100) : 0;
-  const neutralPercent = total > 0 ? Math.round((summary!.sentiment_breakdown.neutral / total) * 100) : 0;
+  
+  const positiveCount = summary?.sentiment_breakdown?.positive || 0;
+  const negativeCount = summary?.sentiment_breakdown?.negative || 0;
+  const neutralCount = summary?.sentiment_breakdown?.neutral || 0;
+
+  const positivePercent = total > 0 ? Math.round((positiveCount / total) * 100) : 0;
+  const negativePercent = total > 0 ? Math.round((negativeCount / total) * 100) : 0;
+  const neutralPercent = total > 0 ? Math.round((neutralCount / total) * 100) : 0;
 
   const pieData = summary?.sentiment_breakdown ? [
-    { name: 'Positive', value: summary.sentiment_breakdown.positive, color: '#28A745' },
-    { name: 'Negative', value: summary.sentiment_breakdown.negative, color: '#DC3545' },
-    { name: 'Neutral', value: summary.sentiment_breakdown.neutral, color: '#6C757D' }
+    { name: 'Positive', value: positiveCount, color: '#28A745' },
+    { name: 'Negative', value: negativeCount, color: '#DC3545' },
+    { name: 'Neutral', value: neutralCount, color: '#6C757D' }
   ] : [];
 
   // Show error state
@@ -63,7 +68,7 @@ export default function SentimentAnalysis() {
               <>
                 <div className="text-2xl font-bold text-green-600">{positivePercent}%</div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {summary?.sentiment_breakdown.positive || 0} mentions
+                  {positiveCount} mentions
                 </p>
               </>
             )}
@@ -82,7 +87,7 @@ export default function SentimentAnalysis() {
               <>
                 <div className="text-2xl font-bold text-red-600">{negativePercent}%</div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {summary?.sentiment_breakdown.negative || 0} mentions
+                  {negativeCount} mentions
                 </p>
               </>
             )}
@@ -101,7 +106,7 @@ export default function SentimentAnalysis() {
               <>
                 <div className="text-2xl font-bold text-gray-600">{neutralPercent}%</div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {summary?.sentiment_breakdown.neutral || 0} mentions
+                  {neutralCount} mentions
                 </p>
               </>
             )}
@@ -194,12 +199,8 @@ export default function SentimentAnalysis() {
               {summary.top_keywords.map((keyword, index) => (
                 <div key={index} className="flex items-center justify-between p-4 border rounded-lg">
                   <div className="flex-1">
-                    <h3 className="font-medium">{keyword.keyword}</h3>
-                    <p className="text-sm text-muted-foreground">
-                      {keyword.count.toLocaleString()} mentions
-                    </p>
+                    <h3 className="font-medium">{keyword}</h3>
                   </div>
-                  <Badge variant="secondary">{keyword.count}</Badge>
                 </div>
               ))}
             </div>
@@ -260,7 +261,7 @@ export default function SentimentAnalysis() {
                   <span className="font-medium">Positive Mentions</span>
                 </div>
                 <div className="text-3xl font-bold text-green-600">
-                  {summary.sentiment_breakdown.positive}
+                  {positiveCount}
                 </div>
                 <p className="text-sm text-muted-foreground mt-1">
                   {positivePercent}% of total mentions
@@ -272,7 +273,7 @@ export default function SentimentAnalysis() {
                   <span className="font-medium">Negative Mentions</span>
                 </div>
                 <div className="text-3xl font-bold text-red-600">
-                  {summary.sentiment_breakdown.negative}
+                  {negativeCount}
                 </div>
                 <p className="text-sm text-muted-foreground mt-1">
                   {negativePercent}% of total mentions
@@ -284,7 +285,7 @@ export default function SentimentAnalysis() {
                   <span className="font-medium">Neutral Mentions</span>
                 </div>
                 <div className="text-3xl font-bold text-gray-600">
-                  {summary.sentiment_breakdown.neutral}
+                  {neutralCount}
                 </div>
                 <p className="text-sm text-muted-foreground mt-1">
                   {neutralPercent}% of total mentions

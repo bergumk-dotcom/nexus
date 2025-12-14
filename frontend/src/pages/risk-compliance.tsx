@@ -14,7 +14,7 @@ import * as exportsService from '@/services/exports';
 
 export default function RiskCompliance() {
   const [isExporting, setIsExporting] = useState(false);
-  const { data: risksData, loading: risksLoading, error: risksError, refetch: refetchRisks } = useRisks({ limit: 100 });
+  const { data: risksData, loading: risksLoading, error: risksError, refetch: refetchRisks } = useRisks();
   const { data: stats, loading: statsLoading, error: statsError, refetch: refetchStats } = useRiskStatistics();
 
   // Handle real-time risk updates
@@ -62,7 +62,7 @@ export default function RiskCompliance() {
     }
   };
 
-  const risks = risksData?.items || [];
+  const risks = risksData || [];
 
   // Prepare chart data
   const severityData = stats ? [
@@ -350,24 +350,13 @@ export default function RiskCompliance() {
                           <Badge variant="outline">{risk.category}</Badge>
                         </div>
                         <p className="text-sm text-muted-foreground">{risk.description}</p>
-                        {risk.mitigation_steps && (
-                          <p className="text-sm text-muted-foreground mt-2">
-                            <strong>Mitigation:</strong> {risk.mitigation_steps}
-                          </p>
-                        )}
                       </div>
                       <Button size="sm" variant="outline">
                         View Details
                       </Button>
                     </div>
                     <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                      <span>Detected: {new Date(risk.detected_at).toLocaleDateString()}</span>
-                      {risk.resolved_at && (
-                        <>
-                          <span>•</span>
-                          <span>Resolved: {new Date(risk.resolved_at).toLocaleDateString()}</span>
-                        </>
-                      )}
+                      <span>Detected: {new Date(risk.timestamp).toLocaleDateString()}</span>
                     </div>
                   </div>
                 ))

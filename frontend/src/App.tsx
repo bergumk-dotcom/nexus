@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
+import { WebSocketProvider } from "./contexts/WebSocketContext";
 import { DashboardLayout } from "./components/layout/dashboard-layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { PermissionGuard } from "./components/auth/PermissionGuard";
@@ -32,9 +33,10 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
-          <Routes>
-            {/* Public routes */}
-            <Route path="/login" element={<Login />} />
+          <WebSocketProvider>
+            <Routes>
+              {/* Public routes */}
+              <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             
             {/* Protected routes */}
@@ -155,7 +157,8 @@ const App = () => (
             
             {/* 404 route */}
             <Route path="*" element={<NotFound />} />
-          </Routes>
+            </Routes>
+          </WebSocketProvider>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>

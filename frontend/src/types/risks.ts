@@ -8,39 +8,26 @@ export type RiskStatus = 'open' | 'investigating' | 'mitigating' | 'resolved' | 
 export type RiskCategory = 'reputation' | 'compliance' | 'security' | 'operational';
 
 export interface Risk {
-  id: string;
+  _id?: string;
+  id?: string;
   title: string;
   description: string;
   severity: RiskSeverity;
+  category: string;
   status: RiskStatus;
-  category: RiskCategory;
-  detected_at: string;
-  source_data?: Record<string, any>;
-  mitigation_steps?: string;
-  resolved_at?: string | null;
-  created_at: string;
-  updated_at: string;
+  timestamp: string;
+}
+
+export interface RiskCreate {
+  title: string;
+  description: string;
+  severity: RiskSeverity;
+  category: string;
+  status: RiskStatus;
 }
 
 export interface RiskUpdate {
   status?: RiskStatus;
-  mitigation_steps?: string;
-  resolved_at?: string | null;
-}
-
-export interface RisksResponse {
-  items: Risk[];
-  total: number;
-  skip: number;
-  limit: number;
-}
-
-export interface RisksListParams {
-  skip?: number;
-  limit?: number;
-  severity?: RiskSeverity;
-  status?: RiskStatus;
-  days?: number;
 }
 
 export interface RiskStatistics {

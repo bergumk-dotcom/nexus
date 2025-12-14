@@ -6,52 +6,32 @@
 import apiClient from './api';
 import {
   Risk,
-  RiskUpdate,
-  RisksResponse,
-  RisksListParams,
+  RiskCreate,
   RiskStatistics,
 } from '@/types/risks';
 
-const BASE_PATH = '/api/v1/risks';
+const BASE_PATH = '/risks';
 
 /**
- * Get risks with filters
+ * Get risks
  */
-export const getRisks = async (params?: RisksListParams): Promise<RisksResponse> => {
-  const response = await apiClient.get<RisksResponse>(BASE_PATH, { params });
+export const getRisks = async (): Promise<Risk[]> => {
+  const response = await apiClient.get<Risk[]>(BASE_PATH);
   return response.data;
 };
 
 /**
- * Get aggregated risk statistics
+ * Get risk statistics
  */
 export const getRiskStatistics = async (): Promise<RiskStatistics> => {
-  const response = await apiClient.get<RiskStatistics>(`${BASE_PATH}/stats`);
+  const response = await apiClient.get<RiskStatistics>(`${BASE_PATH}/statistics`);
   return response.data;
 };
 
 /**
- * Get specific risk by ID
+ * Create a new risk
  */
-export const getRisk = async (riskId: string): Promise<Risk> => {
-  const response = await apiClient.get<Risk>(`${BASE_PATH}/${riskId}`);
+export const createRisk = async (data: RiskCreate): Promise<Risk> => {
+  const response = await apiClient.post<Risk>(BASE_PATH, data);
   return response.data;
-};
-
-/**
- * Update risk status or mitigation details
- */
-export const updateRisk = async (
-  riskId: string,
-  data: RiskUpdate
-): Promise<Risk> => {
-  const response = await apiClient.patch<Risk>(`${BASE_PATH}/${riskId}`, data);
-  return response.data;
-};
-
-/**
- * Delete a risk
- */
-export const deleteRisk = async (riskId: string): Promise<void> => {
-  await apiClient.delete(`${BASE_PATH}/${riskId}`);
 };

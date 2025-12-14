@@ -6,7 +6,7 @@
 import { useState, useEffect } from 'react';
 import { searchMentions, getTrends, getSummary } from '@/services/insights';
 import {
-  MentionsResponse,
+  SocialMention,
   MentionsSearchParams,
   TrendData,
   TrendsParams,
@@ -26,8 +26,8 @@ interface UseDataResult<T> {
  */
 export const useMentions = (
   params: MentionsSearchParams
-): UseDataResult<MentionsResponse> => {
-  const [data, setData] = useState<MentionsResponse | null>(null);
+): UseDataResult<SocialMention[]> => {
+  const [data, setData] = useState<SocialMention[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
 

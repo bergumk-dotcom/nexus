@@ -13,16 +13,16 @@ import * as exportsService from '@/services/exports';
 export default function AIInvestments() {
   const { toast } = useToast();
   const [isExporting, setIsExporting] = useState(false);
-  const { data: investmentsData, loading, error } = useInvestments({ limit: 100 });
+  const { data: investments, loading, error } = useInvestments();
 
-  const investments = investmentsData?.items || [];
+  const items = investments || [];
 
   // Calculate totals
-  const totalInvestment = investments.reduce((acc, inv) => acc + (inv.estimated_value || 0), 0);
-  const avgConfidence = investments.length > 0
-    ? Math.round(investments.reduce((acc, inv) => acc + inv.confidence_score, 0) / investments.length)
+  const totalInvestment = items.reduce((acc, inv) => acc + (inv.investment_amount || 0), 0);
+  const avgRoi = items.length > 0
+    ? Math.round(items.reduce((acc, inv) => acc + inv.roi, 0) / items.length)
     : 0;
-  const highConfidence = investments.filter(inv => inv.confidence_score >= 80).length;
+  const highRoi = items.filter(inv => inv.roi >= 15).length;
 
   const handleExport = async () => {
     setIsExporting(true);
@@ -98,16 +98,16 @@ export default function AIInvestments() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Avg Confidence</CardTitle>
-            <Target className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Avg ROI</CardTitle>
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             {loading ? (
               <Skeleton className="h-8 w-20" />
             ) : (
               <>
-                <div className="text-2xl font-bold">{avgConfidence}%</div>
-                <p className="text-xs text-muted-foreground mt-1">AI confidence score</p>
+                <div className="text-2xl font-bold">{avgRoi}%</div>
+                <p className="text-xs text-muted-foreground mt-1">Average Return on Investment</p>
               </>
             )}
           </CardContent>
@@ -123,7 +123,7 @@ export default function AIInvestments() {
               <Skeleton className="h-8 w-20" />
             ) : (
               <>
-                <div className="text-2xl font-bold">{investmentsData?.total || 0}</div>
+                <div className="text-2xl font-bold">{items.length}</div>
                 <p className="text-xs text-muted-foreground mt-1">AI-identified opportunities</p>
               </>
             )}
@@ -132,15 +132,15 @@ export default function AIInvestments() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">High Confidence</CardTitle>
+            <CardTitle className="text-sm font-medium">High ROI</CardTitle>
           </CardHeader>
           <CardContent>
             {loading ? (
               <Skeleton className="h-8 w-20" />
             ) : (
               <>
-                <div className="text-2xl font-bold">{highConfidence}</div>
-                <p className="text-xs text-muted-foreground mt-1">Score ≥ 80%</p>
+                <div className="text-2xl font-bold">{highRoi}</div>
+                <p className="text-xs text-muted-foreground mt-1">ROI ≥ 15%</p>
               </>
             )}
           </CardContent>
@@ -157,14 +157,14 @@ export default function AIInvestments() {
           <CardContent>
             {loading ? (
               <Skeleton className="h-[350px] w-full" />
-            ) : investments.length > 0 ? (
+            ) : items.length > 0 ? (
               <ResponsiveContainer width="100%" height={350}>
-                <BarChart data={investments.slice(0, 10)}>
+                <BarChart data={items.slice(0, 10)}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="opportunity_name" tick={{ fontSize: 10 }} angle={-45} textAnchor="end" height={100} />
+                  <XAxis dataKey="technology" tick={{ fontSize: 10 }} angle={-45} textAnchor="end" height={100} />
                   <YAxis />
                   <Tooltip formatter={(value: number) => `$${(value / 1000000).toFixed(2)}M`} />
-                  <Bar dataKey="estimated_value" fill="#0066CC" />
+                  <Bar dataKey="investment_amount" fill="#0066CC" />
                 </BarChart>
               </ResponsiveContainer>
             ) : (
@@ -183,15 +183,15 @@ export default function AIInvestments() {
           <CardContent>
             {loading ? (
               <Skeleton className="h-[350px] w-full" />
-            ) : investments.length > 0 ? (
+            ) : items.length > 0 ? (
               <ResponsiveContainer width="100%" height={350}>
                 <ScatterChart>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis type="number" dataKey="estimated_value" name="Value" unit="$" tick={{ fontSize: 10 }} />
-                  <YAxis type="number" dataKey="confidence_score" name="Confidence" unit="%" domain={[0, 100]} />
+                  <XAxis type="number" dataKey="investment_amount" name="Value" unit="$" tick={{ fontSize: 10 }} />
+                  <YAxis type="number" dataKey="roi" name="ROI" unit="%" domain={[0, 100]} />
                   <ZAxis range={[100, 400]} />
                   <Tooltip cursor={{ strokeDasharray: '3 3' }} />
-                  <Scatter name="Opportunities" data={investments} fill="#0066CC" />
+                  <Scatter name="Opportunities" data={items} fill="#0066CC" />
                 </ScatterChart>
               </ResponsiveContainer>
             ) : (
@@ -216,81 +216,51 @@ export default function AIInvestments() {
                 <Skeleton key={i} className="h-32 w-full" />
               ))}
             </div>
-          ) : investments.length > 0 ? (
+          ) : items.length > 0 ? (
             <div className="space-y-4">
-              {investments.map((investment) => (
-                <div key={investment.id} className="p-4 border rounded-lg">
+              {items.map((investment) => (
+                <div key={investment.id || investment._id} className="p-4 border rounded-lg">
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-2">
-                        <h3 className="font-semibold">{investment.opportunity_name}</h3>
+                        <h3 className="font-semibold">{investment.technology}</h3>
                         <Badge variant={
-                          investment.confidence_score >= 80 ? 'default' :
-                          investment.confidence_score >= 60 ? 'secondary' :
+                          investment.roi >= 15 ? 'default' :
+                          investment.roi >= 10 ? 'secondary' :
                           'outline'
                         }>
-                          {investment.confidence_score}% confidence
+                          {investment.roi}% ROI
                         </Badge>
-                        <Badge variant="outline">{investment.investment_type}</Badge>
-                        {investment.sector && (
-                          <Badge variant="secondary">{investment.sector}</Badge>
-                        )}
+                        <Badge variant="outline">{investment.maturity_level}</Badge>
                       </div>
-                      {investment.description && (
-                        <p className="text-sm text-muted-foreground mb-3">{investment.description}</p>
-                      )}
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-3">
                         <div>
-                          <p className="text-xs text-muted-foreground">Estimated Value</p>
+                          <p className="text-xs text-muted-foreground">Investment Amount</p>
                           <p className="text-sm font-medium">
-                            {investment.estimated_value
-                              ? `$${(investment.estimated_value / 1000000).toFixed(2)}M`
+                            {investment.investment_amount
+                              ? `$${(investment.investment_amount / 1000000).toFixed(2)}M`
                               : 'N/A'}
                           </p>
                         </div>
                         <div>
-                          <p className="text-xs text-muted-foreground">Confidence</p>
+                          <p className="text-xs text-muted-foreground">ROI</p>
                           <p className="text-sm font-medium text-green-600">
-                            {investment.confidence_score}%
+                            {investment.roi}%
                           </p>
                         </div>
                         <div>
-                          <p className="text-xs text-muted-foreground">Type</p>
+                          <p className="text-xs text-muted-foreground">Maturity</p>
                           <p className="text-sm font-medium capitalize">
-                            {investment.investment_type}
+                            {investment.maturity_level}
                           </p>
                         </div>
                         <div>
                           <p className="text-xs text-muted-foreground">Identified</p>
                           <p className="text-sm font-medium">
-                            {new Date(investment.identified_at).toLocaleDateString()}
+                            {new Date(investment.timestamp).toLocaleDateString()}
                           </p>
                         </div>
                       </div>
-                      {investment.risk_factors && investment.risk_factors.length > 0 && (
-                        <div className="mt-3">
-                          <p className="text-xs text-muted-foreground mb-1">Risk Factors:</p>
-                          <div className="flex flex-wrap gap-1">
-                            {investment.risk_factors.map((risk, idx) => (
-                              <Badge key={idx} variant="outline" className="text-xs">
-                                {risk}
-                              </Badge>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                      {investment.data_sources && investment.data_sources.length > 0 && (
-                        <div className="mt-2">
-                          <p className="text-xs text-muted-foreground mb-1">Data Sources:</p>
-                          <div className="flex flex-wrap gap-1">
-                            {investment.data_sources.map((source, idx) => (
-                              <Badge key={idx} variant="secondary" className="text-xs">
-                                {source}
-                              </Badge>
-                            ))}
-                          </div>
-                        </div>
-                      )}
                     </div>
                     <Button size="sm">
                       View Analysis

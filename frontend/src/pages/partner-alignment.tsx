@@ -14,12 +14,16 @@ import * as exportsService from '@/services/exports';
 export default function PartnerAlignment() {
   const { toast } = useToast();
   const [isExporting, setIsExporting] = useState(false);
-  const { data: partnersData, loading, error } = usePartners({ limit: 100 });
+  const { data: partnersData, loading, error } = usePartners();
 
-  const partners = partnersData?.items || [];
+  const partners = partnersData || [];
 
   // Calculate averages
   const avgSatisfaction = partners.length > 0
+    ? Math.round(partners.reduce((acc, p) => acc + p.satisfaction_score, 0) / partners.length)
+    : 0;
+  
+  const avgAlignment = partners.length > 0
     ? Math.round(partners.reduce((acc, p) => acc + p.alignment_score, 0) / partners.length)
     : 0;
 
@@ -84,7 +88,7 @@ export default function PartnerAlignment() {
               <Skeleton className="h-8 w-20" />
             ) : (
               <>
-                <div className="text-2xl font-bold">{partnersData?.total || 0}</div>
+                <div className="text-2xl font-bold">{partners.length}</div>
                 <p className="text-xs text-muted-foreground mt-1">Active partnerships</p>
               </>
             )}
@@ -100,7 +104,7 @@ export default function PartnerAlignment() {
               <Skeleton className="h-8 w-20" />
             ) : (
               <>
-                <div className="text-2xl font-bold">{avgSatisfaction}%</div>
+                <div className="text-2xl font-bold">{avgAlignment}%</div>
                 <p className="text-xs text-muted-foreground mt-1">Across all partners</p>
               </>
             )}
@@ -158,7 +162,7 @@ export default function PartnerAlignment() {
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={partners}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                  <XAxis dataKey="partner_name" tick={{ fontSize: 12 }} />
                   <YAxis domain={[0, 100]} />
                   <Tooltip />
                   <Bar dataKey="alignment_score" fill="#28A745" />
@@ -240,13 +244,10 @@ export default function PartnerAlignment() {
           ) : partners.length > 0 ? (
             <div className="space-y-6">
               {partners.map((partner) => (
-                <div key={partner.id} className="p-4 border rounded-lg space-y-4">
+                <div key={partner.id || partner._id} className="p-4 border rounded-lg space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="flex-1">
-                      <h3 className="text-lg font-semibold">{partner.name}</h3>
-                      {partner.description && (
-                        <p className="text-sm text-muted-foreground mt-1">{partner.description}</p>
-                      )}
+                      <h3 className="text-lg font-semibold">{partner.partner_name}</h3>
                       <div className="flex items-center gap-2 mt-2">
                         <Badge variant={
                           partner.alignment_score >= 90 ? 'default' :
@@ -259,9 +260,7 @@ export default function PartnerAlignment() {
                            partner.alignment_score >= 70 ? 'Fair' :
                            'Needs Attention'}
                         </Badge>
-                        {partner.contact_email && (
-                          <span className="text-xs text-muted-foreground">{partner.contact_email}</span>
-                        )}
+                        <Badge variant="outline">{partner.engagement_level}</Badge>
                       </div>
                     </div>
                     <div className="text-right">
@@ -279,19 +278,21 @@ export default function PartnerAlignment() {
                       <Progress value={partner.alignment_score} className="h-2" />
                     </div>
 
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-medium">Satisfaction Score</span>
+                        <span className="text-sm text-muted-foreground">{partner.satisfaction_score.toFixed(1)}%</span>
+                      </div>
+                      <Progress value={partner.satisfaction_score} className="h-2" />
+                    </div>
+
                     <div className="grid grid-cols-2 gap-4 pt-2">
                       <div>
-                        <p className="text-xs text-muted-foreground">Last Audit</p>
+                        <p className="text-xs text-muted-foreground">Last Updated</p>
                         <p className="text-sm font-medium">
-                          {new Date(partner.last_audit).toLocaleDateString()}
+                          {new Date(partner.last_updated).toLocaleDateString()}
                         </p>
                       </div>
-                      {partner.contact_name && (
-                        <div>
-                          <p className="text-xs text-muted-foreground">Contact</p>
-                          <p className="text-sm font-medium">{partner.contact_name}</p>
-                        </div>
-                      )}
                     </div>
                   </div>
                 </div>
