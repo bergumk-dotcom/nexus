@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from typing import List
-from backend.config.db import db
-from backend.models.investment import AIInvestment, AIInvestmentCreate
+from config.db import db
+from models.investment import AIInvestment, AIInvestmentCreate
 from datetime import datetime, timedelta
 
 router = APIRouter()

@@ -1,5 +1,5 @@
 from motor.motor_asyncio import AsyncIOMotorClient
-from backend.config.settings import settings
+from .settings import settings
 
 class Database:
     client: AsyncIOMotorClient = None

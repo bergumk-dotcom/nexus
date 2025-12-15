@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Body
 from typing import List
-from backend.config.db import db
-from backend.models.risk import Risk, RiskSeverity, RiskStatus, RiskUpdate
+from config.db import db
+from models.risk import Risk, RiskSeverity, RiskStatus, RiskUpdate
 from datetime import datetime, timedelta
 from bson import ObjectId
 

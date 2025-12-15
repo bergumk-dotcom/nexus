@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import JWTError, jwt
-from backend.models.user import UserCreate, UserResponse, Token, UserInDB
-from backend.utils.security import verify_password, get_password_hash, create_access_token, ALGORITHM
-from backend.config.settings import settings
-from backend.config.db import db
+from models.user import UserCreate, UserResponse, Token, UserInDB
+from utils.security import verify_password, get_password_hash, create_access_token, ALGORITHM
+from config.settings import settings
+from config.db import db
 from datetime import timedelta
 
 router = APIRouter()

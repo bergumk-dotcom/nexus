@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends
 from typing import List
-from backend.config.db import db
-from backend.routes.auth import get_current_user
-from backend.models.user import UserInDB
-from backend.models.partner import PartnerAlignment, EngagementLevel
+from config.db import db
+from routes.auth import get_current_user
+from models.user import UserInDB
+from models.partner import PartnerAlignment, EngagementLevel
 from datetime import datetime
 
 router = APIRouter()

@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends
 from typing import List, Dict, Any
-from backend.config.db import db
-from backend.routes.auth import get_current_user
-from backend.models.user import UserInDB
+from config.db import db
+from routes.auth import get_current_user
+from models.user import UserInDB
 from datetime import datetime, timedelta
 
 router = APIRouter()

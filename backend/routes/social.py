@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Query
 from typing import List, Optional
-from backend.config.db import db
-from backend.models.social import SocialMention, PlatformType, SentimentType
+from config.db import db
+from models.social import SocialMention, PlatformType, SentimentType
 from datetime import datetime, timedelta
 import random
 

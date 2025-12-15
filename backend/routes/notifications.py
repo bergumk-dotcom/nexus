@@ -1,8 +1,8 @@
 from fastapi import APIRouter, HTTPException, Query, Path, WebSocket, WebSocketDisconnect
 from typing import List, Optional
-from backend.config.db import db
-from backend.utils.websocket_manager import manager
-from backend.models.notification import Notification, NotificationList, UnreadCount
+from config.db import db
+from utils.websocket_manager import manager
+from models.notification import Notification, NotificationList, UnreadCount
 from datetime import datetime, timedelta
 from bson import ObjectId
 
